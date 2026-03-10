@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Phishing Detector</title>
+<style>
+  body { font-family: Arial; background: #f0f0f0; padding: 30px; }
+  h1 { color: #333; }
+  input, textarea { width: 400px; padding: 8px; margin: 6px 0; display: block; }
+  button { padding: 10px 20px; margin: 4px; background: #007bff; color: white; border: none; cursor: pointer; }
+  button:hover { background: #0056b3; }
+  #result { margin-top: 20px; padding: 15px; background: white; border: 1px solid #ccc; width: 420px; }
+</style>
+</head>
+<body>
+
+<h1>Phishing Detector</h1>
+
+<h3>Check a URL</h3>
+<input id="url" placeholder="Enter URL here" />
+<button onclick="checkURL()">Scan URL</button>
+<button onclick="demoURL()">Demo</button>
+
+<h3>Check an Email</h3>
+<input id="subject" placeholder="Email subject" />
+<textarea id="body" placeholder="Email body" rows="4"></textarea>
+<button onclick="checkEmail()">Scan Email</button>
+<button onclick="demoEmail()">Demo</button>
+
+<div id="result">Result will show here...</div>
+
+<script>
+var badWords = ["verify your account", "account suspended", "you have won", "free gift", "dear customer", "act now"];
+var badURLWords = ["login", "verify", "secure", "update"];
+var fakeBrands = ["paypal", "amazon", "google", "apple", "microsoft"];
+
+function checkURL() {
+  var url = document.getElementById("url").value.toLowerCase();
+  var score = 0;
+  var reasons = [];
+
+  if (url.startsWith("http://")) { score += 20; reasons.push("Not secure (http)"); }
+  if (url.includes("@"))         { score += 30; reasons.push("Contains @ symbol"); }
+
+  for (var i = 0; i < badURLWords.length; i++) {
+    if (url.includes(badURLWords[i])) { score += 10; reasons.push("Suspicious word: " + badURLWords[i]); break; }
+  }
+
+  for (var i = 0; i < fakeBrands.length; i++) {
+    if (url.includes(fakeBrands[i]) && !url.includes(fakeBrands[i] + ".com")) {
+      score += 40; reasons.push("Fake " + fakeBrands[i] + " site!"); break;
+    }
+  }
+
+  showResult(score, reasons);
+}
+
+function checkEmail() {
+  var subject = document.getElementById("subject").value;
+  var body = document.getElementById("body").value;
+  var text = (subject + " " + body).toLowerCase();
+  var score = 0;
+  var reasons = [];
+
+  for (var i = 0; i < badWords.length; i++) {
+    if (text.includes(badWords[i])) { score += 15; reasons.push("Suspicious phrase: " + badWords[i]); }
+  }
+
+  if (text.includes("urgent") || text.includes("immediately") || text.includes("24 hours")) {
+    score += 20; reasons.push("Creates urgency/panic");
+  }
+
+  if (text.includes("password") || text.includes("credit card") || text.includes("bank details")) {
+    score += 25; reasons.push("Asks for sensitive info");
+  }
+
+  showResult(score, reasons);
+}
+
+function showResult(score, reasons) {
+  if (score > 100) score = 100;
+  var risk = score >= 70 ? "HIGH RISK" : score >= 40 ? "MEDIUM RISK" : "LOW RISK";
+  var color = score >= 70 ? "red" : score >= 40 ? "orange" : "green";
+  var html = "<b style='color:" + color + "'>" + risk + " — Score: " + score + "/100</b><br><br>";
+  if (reasons.length > 0) {
+    for (var i = 0; i < reasons.length; i++) {
+      html += "• " + reasons[i] + "<br>";
+    }
+  } else {
+    html += "✅ No issues found!";
+  }
+  document.getElementById("result").innerHTML = html;
+}
+
+function demoURL() {
+  document.getElementById("url").value = "http://paypa1-secure-login.xyz/account/verify";
+  checkURL();
+}
+
+function demoEmail() {
+  document.getElementById("subject").value = "URGENT: Your account has been suspended";
+  document.getElementById("body").value = "Dear customer, verify your account immediately or it will be closed in 24 hours.";
+  checkEmail();
+}
+</script>
+
+</body>
+</html>
